@@ -6,9 +6,12 @@ Moderner Arcade-Shooter im Stil der klassischen 80er-Jahre-Formationsshooter. Ei
 
 `index.html` im Browser öffnen. Wer lieber einen lokalen Server nutzt: `python3 -m http.server` ausführen und dann `http://localhost:8000` öffnen.
 
-## Android-App
+## Android-Apps
 
-Eine native Version für Faltgeräte liegt in [`android/`](android/README.md).
+- [`godot/`](godot/README.md) – **Nova Swarm 3D**: 3D-Fassung mit Godot 4, Modelle und Texturen aus Blender.
+- [`android/`](android/README.md) – native 2D-Fassung in Kotlin (inklusive Tabletop-Modus für halb gefaltete Geräte).
+
+Beide sind für Faltgeräte ausgelegt und lassen sich nebeneinander installieren.
 
 ## Steuerung
 
