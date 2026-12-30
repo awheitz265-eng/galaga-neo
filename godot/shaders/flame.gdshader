@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
 // Triebwerksflamme: flaches Quad, spitz zulaufend, flackernd.
 
-uniform vec4 tint : source_color = vec4(0.94, 0.49, 0.0, 1.0);
+uniform vec4 tint : source_color = vec4(0.62, 0.3, 1.0, 1.0);
 uniform float power = 1.0;
 
 void fragment() {

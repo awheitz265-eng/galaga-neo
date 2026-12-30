@@ -320,7 +320,7 @@ func add_score(v: int) -> void:
 	if score >= next_life:
 		lives += 1
 		next_life += 50000 if next_life < 50000 else 80000
-		popup(player.x, player.y - 40.0, "EXTRA-LEBEN!", C.CYAN, 18.0)
+		popup(player.x, player.y - 40.0, "EXTRA-LEBEN!", C.UI, 18.0)
 		ev.play(C.Snd.EXTRA_LIFE)
 
 
@@ -427,10 +427,10 @@ func _use_bomb() -> void:
 	ev.haptic(C.Haptic.HEAVY)
 	flash = 0.35
 	shake = maxf(shake, 12.0)
-	ev.ring(p.x, p.y, C.CYAN, 700.0, 0.7)
+	ev.ring(p.x, p.y, C.UI, 700.0, 0.7)
 	ev.ring(p.x, p.y, C.WHITE, 450.0, 0.5)
 	for b: EBullet in e_bullets:
-		ev.spark(b.x, b.y, C.CYAN, 2)
+		ev.spark(b.x, b.y, C.UI, 2)
 	e_bullets.clear()
 	_drop_enemy_acts()
 	for e: Enemy in enemies:
@@ -451,17 +451,17 @@ func _hit_player() -> void:
 	if p.shield:
 		p.shield = false
 		p.inv = 1.2
-		ev.ring(p.x, p.y, C.CYAN, 70.0, 0.4)
-		ev.spark(p.x, p.y, C.CYAN, 14)
+		ev.ring(p.x, p.y, C.UI, 70.0, 0.4)
+		ev.spark(p.x, p.y, C.UI, 14)
 		ev.play(C.Snd.ARMOR)
 		ev.haptic(C.Haptic.CLICK)
-		popup(p.x, p.y - 30.0, "SCHILD WEG", C.CYAN)
+		popup(p.x, p.y - 30.0, "SCHILD WEG", C.UI)
 		return
 	p.alive = false
 	lives -= 1
 	wave_deaths += 1
-	ev.explode(p.x, p.y, C.ORANGE, true)
-	ev.explode(p.x, p.y, C.CYAN, false)
+	ev.explode(p.x, p.y, C.ACCENT, true)
+	ev.explode(p.x, p.y, C.UI, false)
 	ev.play(C.Snd.PLAYER_DIE)
 	ev.haptic(C.Haptic.HEAVY)
 	shake = 16.0
@@ -510,9 +510,9 @@ func _kill_enemy(e: Enemy) -> void:
 				escorts += 1
 		if escorts > 0:
 			pts += 400 * escorts
-			popup(e.x, e.y - 22.0, "ESKORTE GESPRENGT", C.ORANGE, 12.0)
+			popup(e.x, e.y - 22.0, "ESKORTE GESPRENGT", C.ACCENT, 12.0)
 	add_score(pts)
-	popup(e.x, e.y, str(pts), C.ORANGE if mult > 1 else C.WHITE, 14.0 if mult > 1 else 12.0)
+	popup(e.x, e.y, str(pts), C.ACCENT if mult > 1 else C.WHITE, 14.0 if mult > 1 else 12.0)
 	ev.explode(e.x, e.y, e.def.col, e.type == C.ET.WARDEN or e.type == C.ET.COMMANDER)
 	ev.play(C.Snd.EXPLODE)
 	shake = maxf(shake, 2.5)
@@ -524,13 +524,13 @@ func _kill_enemy(e: Enemy) -> void:
 			ev.play(C.Snd.OVERDRIVE)
 			ev.haptic(C.Haptic.CLICK)
 			tick("OVERDRIVE!", 1.5)
-			ev.ring(player.x, player.y, C.ORANGE, 120.0, 0.5)
+			ev.ring(player.x, player.y, C.ACCENT, 120.0, 0.5)
 	if not e.loot.is_empty():  # Beute zurückholen
 		for l: int in e.loot:
 			_add_powerup(e.x + randf_range(-20.0, 20.0), e.y, l)
 		var bonus := 1000 * e.loot.size()
 		add_score(bonus)
-		popup(e.x, e.y - 24.0, "ZURÜCKGEHOLT! +%d" % bonus, C.CYAN, 14.0)
+		popup(e.x, e.y - 24.0, "ZURÜCKGEHOLT! +%d" % bonus, C.UI, 14.0)
 		ev.play(C.Snd.REGAIN)
 	elif not e.no_slot:
 		var chance := (0.22 if e.elite else 0.04) + (0.02 if diving else 0.0) + (0.12 if e.type == C.ET.WARDEN else 0.0)
@@ -554,7 +554,7 @@ func _damage_turret(b: Boss, tu: Boss.Turret, dmg: float) -> void:
 	ev.explode(b.x + tu.dx, b.y + tu.dy, C.VIOLET, true)
 	ev.play(C.Snd.EXPLODE_BIG)
 	add_score(1500)
-	popup(b.x + tu.dx, b.y + tu.dy, "1500", C.ORANGE, 15.0)
+	popup(b.x + tu.dx, b.y + tu.dy, "1500", C.ACCENT, 15.0)
 	shake = 8.0
 	if b.turrets_alive() == 0:
 		tick("WÄCHTER GEFALLEN – HERZ OHNE SCHILD", 1.8)
@@ -573,7 +573,7 @@ func _damage_boss(b: Boss, dmg: float) -> void:
 		h.dead = true
 	var pts := 5000 * b.level
 	add_score(pts)
-	popup(b.x, b.y - 60.0, "KÖNIGIN BESIEGT +%d" % pts, C.ORANGE, 18.0)
+	popup(b.x, b.y - 60.0, "KÖNIGIN BESIEGT +%d" % pts, C.ACCENT, 18.0)
 	ev.play(C.Snd.SCREECH)
 	for e: Enemy in enemies:
 		if not e.dead:
@@ -692,10 +692,10 @@ func _steal(h: Hazard, o: Enemy) -> void:
 	else:
 		p.jam = 2.2
 		what = "WAFFEN GESTÖRT!"
-	popup(p.x, p.y - 36.0, what, C.ORANGE, 15.0)
+	popup(p.x, p.y - 36.0, what, C.ACCENT, 15.0)
 	ev.play(C.Snd.STEAL)
 	ev.haptic(C.Haptic.CLICK)
-	ev.spark(p.x, p.y, C.ORANGE, 14)
+	ev.spark(p.x, p.y, C.ACCENT, 14)
 	if not o.loot.is_empty():
 		tick("WARDEN ABSCHIESSEN = BEUTE ZURÜCK", 2.2)
 
@@ -913,7 +913,7 @@ func _collisions() -> void:
 			if C.d2(b.x, b.y, e.x, e.y) < rr * rr:
 				hits += 1
 				_damage_enemy(e, 1)
-				ev.spark(b.x, b.y, C.CYAN, 3)
+				ev.spark(b.x, b.y, C.UI, 3)
 				if b.pierce > 0:
 					b.pierce -= 1
 					b.hit = e

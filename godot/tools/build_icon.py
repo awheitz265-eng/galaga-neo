@@ -52,13 +52,13 @@ def render(path, size, transparent, ship_scale):
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["Window"], sep.inputs[0])
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = lin("06303c")
-    ramp.color_ramp.elements[1].color = lin("005064")
+    ramp.color_ramp.elements[0].color = lin("0d0730")
+    ramp.color_ramp.elements[1].color = lin("3a1d8c")
     nt.links.new(sep.outputs[1], ramp.inputs[0])
     lp = nt.nodes.new("ShaderNodeLightPath")
     mix = nt.nodes.new("ShaderNodeMixShader")
     sky = nt.nodes.new("ShaderNodeBackground")
-    sky.inputs[0].default_value = lin("46bdcf")
+    sky.inputs[0].default_value = lin("9db4ff")
     sky.inputs[1].default_value = 0.9
     nt.links.new(ramp.outputs[0], bg.inputs[0])
     nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs[0])
@@ -67,7 +67,7 @@ def render(path, size, transparent, ship_scale):
     nt.links.new(mix.outputs[0], nt.nodes["World Output"].inputs[0])
     scene.world = world
 
-    for name, rot, col, energy in (("key", (50, 0, 35), (1.0, 0.95, 0.88), 4.0), ("rim", (-60, 0, 200), lin("f07c01")[:3], 3.0)):
+    for name, rot, col, energy in (("key", (50, 0, 35), (1.0, 0.95, 0.88), 4.0), ("rim", (-60, 0, 200), lin("ff4fd8")[:3], 3.0)):
         light = bpy.data.lights.new(name, "SUN")
         light.energy = energy
         light.color = col
@@ -95,7 +95,7 @@ def main():
     Image.open(big).resize((192, 192), Image.LANCZOS).save(os.path.join(ROOT, "icons", "icon_192.png"))
     # Adaptive Icons: Motiv muss in den mittleren zwei Dritteln liegen
     render(os.path.join(ROOT, "icons", "adaptive_fg_432.png"), 432, True, 1.05)
-    Image.new("RGB", (432, 432), (0, 0x50, 0x64)).save(os.path.join(ROOT, "icons", "adaptive_bg_432.png"))
+    Image.new("RGB", (432, 432), (0x24, 0x12, 0x66)).save(os.path.join(ROOT, "icons", "adaptive_bg_432.png"))
 
 
 main()

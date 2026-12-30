@@ -1,24 +1,23 @@
 class_name C
 extends RefCounted
-## Grundlagen: Konstanten, Farben (Oberfläche und eigenes Schiff: PVCOMP Corporate Design;
-## Spielwelt: eigene bunte Palette), Hilfsfunktionen.
+## Grundlagen: Konstanten, Farbpalette des Spiels, Hilfsfunktionen.
 
 ## Logische Spielfeldgrösse (3:4), identisch zur Browser-Version.
 const W := 600.0
 const H := 800.0
 
-const NAVY := Color("005064")
-const ORANGE := Color("f07c01")
-const SLATE := Color("253c48")
-const TAUPE := Color("918277")
-const TEAL := Color("027987")
-const CYAN := Color("46bdcf")
-const WHITE := Color("eef7f9")
-const NAVY_DARK := Color("06303c")
-const SLATE_DARK := Color("141f26")
-const DEEP := Color("060f14")
+# Oberfläche und eigenes Schiff
+const UI := Color("9db4ff")          # Beschriftungen, Linien, eigene Schüsse
+const ACCENT := Color("ffd83d")      # Hervorhebungen
+const BOLT := Color("5c9dff")        # eigene Schüsse, Triebwerksschein der Drohnen
+const JET := Color("d86bff")         # Triebwerk
+const DIM := Color("8f86b8")
+const PANEL := Color("241a4a")
+const PANEL_DARK := Color("140c33")
+const WHITE := Color("f7f4ff")
+const DEEP := Color("07041a")
 
-# Farben der Spielwelt (Insekten, Geschosse, Effekte) – bewusst bunt und nicht aus der PVCOMP-Palette.
+# Spielwelt (Insekten, Geschosse, Effekte)
 const HONEY := Color("ffc93d")
 const GOLD := Color("ffe14d")
 const VENOM := Color("9dff2a")
@@ -51,13 +50,13 @@ const BOSSES := [
 	{"name": "IMPERATRIX", "hue": 0.93, "col": Color("ff3d6a")},
 ]
 
-## Fünf Zonen zu je zehn Leveln; «hue» färbt Nebel und Planet, «fill» das Gegenlicht.
+## Fünf Zonen zu je zehn Leveln; «hue» färbt den Nebel, «planet» den Planeten, «fill» das Gegenlicht.
 const ZONES := [
-	{"name": "BLÜTENNEBEL", "hue": 0.0, "fill": Color("5a7dff"), "atmo": Color("ff7ad9")},
-	{"name": "HONIGSTROM", "hue": 0.4, "fill": Color("ff6a3d"), "atmo": Color("ffd23d")},
-	{"name": "SMARAGDHAIN", "hue": 0.68, "fill": Color("ffe14d"), "atmo": Color("6aff9a")},
-	{"name": "AMETHYSTSCHLUCHT", "hue": 0.15, "fill": Color("5aa0ff"), "atmo": Color("d06bff")},
-	{"name": "KÖNIGINNENSTOCK", "hue": 0.3, "fill": Color("ffb300"), "atmo": Color("ff5a5a")},
+	{"name": "BLÜTENNEBEL", "hue": 0.0, "planet": 0.0, "fill": Color("5a7dff"), "atmo": Color("ff7ad9")},
+	{"name": "HONIGSTROM", "hue": 0.4, "planet": 0.9, "fill": Color("ff6a3d"), "atmo": Color("ffd23d")},
+	{"name": "SMARAGDHAIN", "hue": 0.68, "planet": 0.68, "fill": Color("ffe14d"), "atmo": Color("6aff9a")},
+	{"name": "AMETHYSTSCHLUCHT", "hue": 0.15, "planet": 0.15, "fill": Color("5aa0ff"), "atmo": Color("d06bff")},
+	{"name": "KÖNIGINNENSTOCK", "hue": 0.3, "planet": 0.3, "fill": Color("ffb300"), "atmo": Color("ff5a5a")},
 ]
 
 enum PU { WEAPON, SHIELD, DRONE, BOMB }

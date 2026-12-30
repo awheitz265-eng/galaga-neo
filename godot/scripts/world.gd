@@ -66,6 +66,7 @@ var _atmo: ShaderMaterial
 var _planet_mat: ShaderMaterial
 var _zone := -1
 var _zone_hue := 0.0
+var _zone_planet := 0.0
 var _zone_fill := Color.WHITE
 var _zone_atmo := Color.WHITE
 var _views := {}           # Enemy -> EnemyView
@@ -581,10 +582,11 @@ func _sync_zone(zone: int, dt: float) -> void:
 	_zone = zone
 	var k := 1.0 if first else minf(1.0, dt * 0.9)
 	_zone_hue = z.hue if first or absf(_zone_hue - z.hue) < 0.002 else lerpf(_zone_hue, z.hue, k)
+	_zone_planet = z.planet if _zone_hue == z.hue else lerpf(_zone_planet, z.planet, k)
 	_zone_fill = _zone_fill.lerp(z.fill, k)
 	_zone_atmo = _zone_atmo.lerp(z.atmo, k)
 	_bd_mat.set_shader_parameter("hue", _zone_hue)
-	_planet_mat.set_shader_parameter("hue", _zone_hue)
+	_planet_mat.set_shader_parameter("hue", _zone_planet)
 	_atmo.set_shader_parameter("tint", _zone_atmo)
 	_fill.light_color = _zone_fill
 
@@ -709,21 +711,21 @@ func _sync_player(g: Game, dt: float, show: bool) -> void:
 	for f: MeshInstance3D in _flames:
 		f.scale = Vector3(0.34, 1.0, (0.9 + 0.2 * sin(g.t * 40.0)) * boost)
 		(f.material_override as ShaderMaterial).set_shader_parameter("power", 0.5 if blink else 1.0)
-	_dot(p.x, p.y + 20.0, 11.0 * boost, C.ORANGE, 0.9, 0.0, -0.1)
+	_dot(p.x, p.y + 20.0, 11.0 * boost, C.JET, 0.9, 0.0, -0.1)
 	_dot(p.x, p.y + 2.0, 3.4, C.WHITE, 1.0, 1.0, 0.45)   # Trefferzone sichtbar machen
 	_shield.visible = p.shield
 	if p.dash_t > 0.0 and dt > 0.0:
 		for i in 3:
 			_add_part(pos(p.x + randf_range(-10.0, 10.0), p.y + randf_range(-12.0, 14.0), 0.1), Vector3(-p.dash_dir * 3.0, 0.0, 0.0),
-					0.3, 12.0, C.CYAN, 0)
+					0.3, 12.0, C.BOLT, 0)
 	if g.od_t > 0.0:
-		_dot(p.x, p.y, 30.0, C.ORANGE, 0.35 + 0.15 * sin(g.t * 20.0), 0.0, -0.3)
+		_dot(p.x, p.y, 30.0, C.GOLD, 0.35 + 0.15 * sin(g.t * 20.0), 0.0, -0.3)
 	for i in 2:
 		var d := _drones[i]
 		d.visible = i < p.drones
 		if d.visible:
 			d.transform = Transform3D(Basis(Vector3.BACK, sin(g.t * 3.0 + i) * 0.3), pos(p.drone_x[i], p.drone_y[i], 0.1 + 0.08 * sin(g.t * 4.0 + i)))
-			_dot(p.drone_x[i], p.drone_y[i] + 6.0, 5.0, C.CYAN, 0.9, 0.0, -0.1)
+			_dot(p.drone_x[i], p.drone_y[i] + 6.0, 5.0, C.BOLT, 0.9, 0.0, -0.1)
 
 
 func _sync_bullets(g: Game, show: bool) -> void:
@@ -733,7 +735,7 @@ func _sync_bullets(g: Game, show: bool) -> void:
 			_mine_pool.append(m)
 		_mines.clear()
 		return
-	var bolt := _lc(C.ORANGE if g.od_t > 0.0 else C.CYAN)
+	var bolt := _lc(C.GOLD if g.od_t > 0.0 else C.BOLT)
 	for b: Game.PBullet in g.p_bullets:
 		var k := 0.7 if b.small else 1.0
 		_fx(pos(b.x, b.y, 0.15), 0.5 * k, 2.1 * k, -b.ang, bolt, 1.7, 1.0)

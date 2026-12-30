@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
 // Strahl (Lancer, Boss-Laser). mode 0 = gestrichelte Warnlinie, 1 = aktiver Strahl.
 
-uniform vec4 tint : source_color = vec4(0.27, 0.74, 0.81, 1.0);
+uniform vec4 tint : source_color = vec4(0.36, 0.61, 1.0, 1.0);
 uniform float mode = 0.0;
 uniform float fade = 1.0;
 uniform float len = 20.0;

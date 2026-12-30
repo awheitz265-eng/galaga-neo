@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_back, depth_draw_never, fog_disabled;
 // Schutzschild: Fresnel-Rand mit wanderndem Wabenschimmer.
 
-uniform vec4 tint : source_color = vec4(0.27, 0.74, 0.81, 1.0);
+uniform vec4 tint : source_color = vec4(0.36, 0.61, 1.0, 1.0);
 uniform float energy = 1.6;
 
 void fragment() {

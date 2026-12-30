@@ -24,7 +24,7 @@
 | Klang | vorab gerenderter Stereo-Synthesizer mit Hall und Echo (`tools/build_audio.py`): 23 Klänge, 8 Musikstücke (Titel, je Zone, zwei für die Königinnen) |
 | Paket | `ch.pvcomp.novaswarm3d` – lässt sich neben der Kotlin-App aus `../android` installieren |
 
-**Farben:** Die Spielwelt (Insekten, Geschosse, Effekte, Nebel, Planet) ist bewusst bunt und verwendet keine PVCOMP-Farben. Oberfläche (Anzeigen, Knöpfe), App-Icon und das eigene Schiff bleiben im PVCOMP Corporate Design (#005064, #f07c01, #253c48, #918277, #027987, #46bdcf), Schrift Nunito Sans (SIL OFL, siehe `fonts/NunitoSans-OFL.txt`).
+**Farben:** Das ganze Spiel verwendet eine eigene, bunte Palette (Insekten, Effekte, Nebel, Oberfläche, eigenes Schiff, App-Icon). Schrift: Nunito Sans (SIL OFL, siehe `fonts/NunitoSans-OFL.txt`).
 
 ## Technik der Insekten
 
@@ -106,7 +106,7 @@ Geprüft (ohne echtes Gerät):
 - Rauchtests der Darstellung (Level 1–10 über 240 s, Level 45–48, Level 50, Spielende) ohne Skriptfehler.
 - Prüfbilder mit Software-Vulkan (Renderer «Mobile») für Titel, Spiel, alle Gefahrenzonen, Königin, Sieg und Spielende in beiden Layouts; siehe `screenshots/`.
 - Klang: Pegel, Frequenzverteilung und Nahtstelle der Musikschleifen rechnerisch geprüft (`tools/build_audio.py` gibt die Werte aus).
-- APK: Paketname, Version 1.1 (Code 2), arm64-v8a, Signatur.
-- Android-Emulator (Android 12, x86_64, ohne GPU): Der Test-Build mit OpenGL startet, erreicht den Titel und wechselt nach einem Tipp ins Spiel; kein Absturz, kein Skriptfehler im Log. Das Bild liess sich dort nicht beurteilen (der Software-Renderer des Emulators kann einen Teil der Shader nicht übersetzen). Der Vulkan-Build wurde im Emulator nur in Version 1.0 gestartet.
+- APK: Paketname, Version 1.2 (Code 3), arm64-v8a, Signatur.
+- Android-Emulator (Android 12, x86_64, ohne GPU): Der Test-Build mit OpenGL startet, erreicht den Titel und wechselt nach einem Tipp ins Spiel; kein Absturz, kein Skriptfehler im Log. Das Bild liess sich dort nicht beurteilen (der Software-Renderer des Emulators kann einen Teil der Shader nicht übersetzen). Dieser Starttest lief mit Version 1.1; Version 1.2 ändert nur Farben. Der Vulkan-Build wurde im Emulator nur in Version 1.0 gestartet.
 
-Nicht geprüft: Ausführung von Version 1.1 auf einem echten Faltgerät, Bildrate mit den aufwendigeren Insektenmodellen, Wärme und Akkuverbrauch, Vibration. Der Klang wurde nicht angehört, nur gemessen. Ob Level 41–50 für Menschen fair spielbar sind, ist nicht erprobt: Der Autopilot im Test ist unverwundbar.
+Nicht geprüft: Ausführung der Versionen 1.1/1.2 auf einem echten Faltgerät, Bildrate mit den aufwendigeren Insektenmodellen, Wärme und Akkuverbrauch, Vibration. Der Klang wurde nicht angehört, nur gemessen. Ob Level 41–50 für Menschen fair spielbar sind, ist nicht erprobt: Der Autopilot im Test ist unverwundbar.

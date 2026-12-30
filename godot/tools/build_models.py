@@ -21,8 +21,7 @@ import insects  # noqa: E402
 
 S = 0.05  # Spielfeld-Pixel -> Welt-Einheiten
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-PAL = dict(navy="005064", orange="f07c01", slate="253c48", taupe="918277", teal="027987", cyan="46bdcf",
-           white="eef7f9", navy_dark="06303c", slate_dark="141f26", deep="060f14", rust="3a1d00")
+PAL = dict(white="f7f4ff", paint="6a3dff", dark="1a1440", beam="4da6ff", jet="d86bff", glass="2a1a7a", deep="07041a")
 
 
 def lin(hexs, mul=1.0):
@@ -62,7 +61,7 @@ def glow(col, strength=3.5):
 
 
 def glass():
-    return material("glass", "navy", 0.9, 0.08, "cyan", 0.9)
+    return material("glass", "glass", 0.9, 0.08, "beam", 0.9)
 
 
 class Model:
@@ -172,27 +171,27 @@ class Model:
 
 def player():
     m = Model("player")
-    body, paint, dark = hull("white", 0.55, 0.3), hull("orange", 0.5, 0.32), hull("slate_dark")
+    body, paint, dark = hull("white", 0.55, 0.3), hull("paint", 0.6, 0.28), hull("dark")
     m.loft([0, -23, 3.6, -11, 5.4, 2, 4.6, 16, -4.6, 16, -5.4, 2, -3.6, -11],
            [(-2.6, 0.55), (0, 1.0), (2.6, 0.72), (4.2, 0.34, 2)], body, center=(0, 2))
     m.loft([5, -2, 19, 9.5, 20, 15, 8, 12.5, 5, 10], [(-0.9, 0.92), (0.2, 1.0), (1.3, 0.86)], paint, center=(11, 9), mirror=True)
     m.loft([4.5, -6, 9, 1, 5, 3], [(-0.6, 1.0), (1.6, 0.8)], dark, center=(6, 0), mirror=True, bevel=0.3)
     m.cyl(19.2, 8, 0.4, 1.5, 13, dark, mirror=True)
-    m.cyl(19.2, 0.6, 0.4, 0.9, 2.2, glow("cyan", 5), mirror=True, seg=8)
+    m.cyl(19.2, 0.6, 0.4, 0.9, 2.2, glow("beam", 5), mirror=True, seg=8)
     m.cyl(3.1, 15.5, 0.6, 2.5, 6, dark, r2=2.0, mirror=True)
-    m.cyl(3.1, 18.8, 0.6, 1.9, 0.8, glow("orange", 6), mirror=True)
+    m.cyl(3.1, 18.8, 0.6, 1.9, 0.8, glow("jet", 6), mirror=True)
     m.loft([-0.6, 7, 0.6, 7, 0.6, 16.5, -0.6, 16.5], [(2.4, 1.0), (7.5, 0.5, 2.5)], paint, center=(0, 15), bevel=0.2)
     m.ellipsoid(0, -6, 2.9, 2.3, 6.2, 2.1, glass())
-    m.loft([8.5, 5.2, 17.2, 10.2, 17.2, 11.6, 8.5, 7.2], [(1.15, 1.0), (1.55, 1.0)], glow("cyan", 4.5), mirror=True, bevel=0)
-    m.box(-0.5, -19, 0.5, -13.5, 2.0, 2.5, glow("cyan", 3), bevel=0)
+    m.loft([8.5, 5.2, 17.2, 10.2, 17.2, 11.6, 8.5, 7.2], [(1.15, 1.0), (1.55, 1.0)], glow("beam", 4.5), mirror=True, bevel=0)
+    m.box(-0.5, -19, 0.5, -13.5, 2.0, 2.5, glow("beam", 3), bevel=0)
     m.export()
 
 
 def drone():
     m = Model("drone")
-    m.loft([0, -9, 6, 4, 0, 1.5, -6, 4], [(-1.2, 0.75), (0, 1.0), (1.8, 0.45)], hull("navy"), center=(0, 0), bevel=0.3)
-    m.ellipsoid(0, -1.5, 1.6, 1.5, 2.6, 1.2, glow("orange", 5), seg=10)
-    m.box(-5.2, 2.6, -2.2, 3.4, 0.7, 1.0, glow("cyan", 4), bevel=0, mirror=True)
+    m.loft([0, -9, 6, 4, 0, 1.5, -6, 4], [(-1.2, 0.75), (0, 1.0), (1.8, 0.45)], hull("paint"), center=(0, 0), bevel=0.3)
+    m.ellipsoid(0, -1.5, 1.6, 1.5, 2.6, 1.2, glow("jet", 5), seg=10)
+    m.box(-5.2, 2.6, -2.2, 3.4, 0.7, 1.0, glow("beam", 4), bevel=0, mirror=True)
     m.export()
 
 
