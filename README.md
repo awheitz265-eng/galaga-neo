@@ -6,6 +6,10 @@ Moderner Arcade-Shooter im Stil der klassischen 80er-Jahre-Formationsshooter. Ei
 
 `index.html` im Browser öffnen. Wer lieber einen lokalen Server nutzt: `python3 -m http.server` ausführen und dann `http://localhost:8000` öffnen.
 
+## Android-App
+
+Eine native Version für Faltgeräte liegt in [`android/`](android/README.md).
+
 ## Steuerung
 
 | Taste | Aktion |
