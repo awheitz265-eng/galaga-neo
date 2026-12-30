@@ -23,12 +23,24 @@ var _bold: Font
 var _black: Font
 var _sc := 1.0
 var _o := Vector2.ZERO
+var _vignette: GradientTexture2D
 
 
 func _ready() -> void:
 	_bold = load("res://fonts/nunito_sans_bold.ttf")
 	_black = load("res://fonts/nunito_sans_black.ttf")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Randabdunklung: lenkt den Blick aufs Spielfeld und gibt dem Bild Tiefe
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
+	grad.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.01, 0.0, 0.04, 0.6)])
+	_vignette = GradientTexture2D.new()
+	_vignette.gradient = grad
+	_vignette.fill = GradientTexture2D.FILL_RADIAL
+	_vignette.fill_from = Vector2(0.5, 0.5)
+	_vignette.fill_to = Vector2(1.0, 0.5)
+	_vignette.width = 128
+	_vignette.height = 128
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 # --- Zeichenhilfen -----------------------------------------------------------
@@ -66,6 +78,7 @@ func _draw() -> void:
 		return
 	_sc = layout.scale
 	_o = Vector2(layout.ox, layout.oy)
+	draw_texture_rect(_vignette, Rect2(Vector2.ZERO, size), false)
 	# feine Feldbegrenzung entlang der perspektivischen Spielfeldkanten
 	var edge := Color(C.CYAN, 0.2)
 	var tl := world.to_screen(0, 0)
@@ -113,15 +126,16 @@ func _hud() -> void:
 	_txt(C.fmt(g.score), 16.0, 32.0, 20.0, C.WHITE, L)
 	_txt("REKORD", C.W / 2, 14.0, 11.0, C.CYAN, M, false)
 	_txt(C.fmt(maxi(g.hi, g.score)), C.W / 2, 32.0, 16.0, C.ORANGE)
-	_txt("WELLE", C.W - 16.0, 14.0, 11.0, C.CYAN, R, false)
-	_txt(str(g.wave), C.W - 16.0, 32.0, 20.0, C.WHITE, R)
+	_txt("LEVEL", C.W - 16.0, 14.0, 11.0, C.CYAN, R, false)
+	_txt("%d/%d" % [g.wave, C.LEVELS], C.W - 16.0, 32.0, 20.0, C.WHITE, R)
+	_txt(C.ZONES[C.zone_of(g.wave)].name, C.W - 16.0, 50.0, 9.0, C.TAUPE, R, false)
 	if g.chain >= 5:
 		_txt("x%d  KETTE %d" % [g.multiplier(), g.chain], 16.0, 54.0, 12.0, C.ORANGE, L, true, 8.0, g.chain_t)
 	var b := g.boss
 	if b != null and not b.dead:
 		var bw := 360.0
 		var bx := (C.W - bw) / 2
-		_txt("KOLOSS", C.W / 2, 52.0, 10.0, C.ORANGE)
+		_txt(C.BOSSES[clampi(b.level - 1, 0, C.BOSSES.size() - 1)].name, C.W / 2, 52.0, 10.0, C.ORANGE)
 		_box(bx, 60.0, bw, 6.0, Color(C.SLATE, 0.9))
 		_box(bx, 60.0, bw * b.hp / b.max_hp, 6.0, C.CYAN if b.turrets_alive() > 0 else C.ORANGE)
 	var y := C.H - 22.0
@@ -167,11 +181,11 @@ func _title() -> void:
 	_txt("NOVA", C.W / 2, 110.0, 66.0, C.WHITE, M, true, 20.0 * pulse)
 	_txt("SWARM", C.W / 2, 172.0, 66.0, C.ORANGE, M, true, 24.0 * pulse)
 	_box(C.W / 2 - 150.0, 212.0, 300.0, 2.0, C.CYAN)
-	_txt("ARCADE-SHOOTER  ·  ADAPTIVE SCHWARM-KI", C.W / 2, 230.0, 13.0, C.CYAN, M, false)
+	_txt("50 LEVEL  ·  5 KÖNIGINNEN  ·  ADAPTIVE SCHWARM-KI", C.W / 2, 230.0, 13.0, C.CYAN, M, false)
 	for i in C.ETYPES.size():
 		var et: Dictionary = C.ETYPES[i]
 		var at := world.to_screen(74.0 + (i % 2) * 262.0, 292.0 + (i / 2) * 56.0)
-		var col: Color = C.CYAN if et.col == C.TEAL else et.col
+		var col: Color = et.col
 		_txt_at(et.name, at + Vector2(32.0, -9.0) * _sc, 15.0, col, L)
 		_txt_at(et.desc, at + Vector2(32.0, 10.0) * _sc, 13.0, C.WHITE, L, false, 0.0, 0.8)
 	var y := 520.0
@@ -187,12 +201,16 @@ func _title() -> void:
 
 func _over() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(C.DEEP, 0.7))
-	_txt("SPIEL VORBEI", C.W / 2, 250.0, 48.0, C.ORANGE, M, true, 20.0)
+	if g.won:
+		_txt("SIEG!", C.W / 2, 200.0, 64.0, C.ORANGE, M, true, 24.0)
+		_txt("DER SCHWARM IST BESIEGT", C.W / 2, 262.0, 20.0, C.CYAN, M, true, 8.0)
+	else:
+		_txt("SPIEL VORBEI", C.W / 2, 250.0, 48.0, C.ORANGE, M, true, 20.0)
 	_txt(C.fmt(g.score), C.W / 2, 330.0, 40.0, C.WHITE, M, true, 10.0)
 	if g.new_hi and int(g.t * 3.0) % 2 == 0:
 		_txt("NEUER REKORD!", C.W / 2, 378.0, 20.0, C.CYAN, M, true, 10.0)
 	var acc := g.hits * 100 / g.shots if g.shots > 0 else 0
-	var rows := [["ERREICHTE WELLE", str(g.wave)], ["ABSCHÜSSE", str(g.kills)], ["TREFFERQUOTE", "%d%%" % acc]]
+	var rows := [["ERREICHTES LEVEL", "%d / %d" % [g.wave, C.LEVELS]], ["ABSCHÜSSE", str(g.kills)], ["TREFFERQUOTE", "%d%%" % acc]]
 	for i in rows.size():
 		_txt(rows[i][0], C.W / 2 - 130.0, 430.0 + i * 32.0, 16.0, C.CYAN, L, false)
 		_txt(rows[i][1], C.W / 2 + 130.0, 430.0 + i * 32.0, 16.0, C.WHITE, R)

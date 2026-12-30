@@ -132,7 +132,7 @@ func _exec(t: int, form: Array) -> void:
 	match t:
 		T.SWOOP:
 			var c := _bottom_first(form).slice(0, 8)
-			for i in (2 if (g.wave >= 4 and randf() < 0.5) else 1):
+			for i in (2 if (g.wave >= 6 and randf() < 0.5) else 1):
 				if c.is_empty():
 					break
 				var e: Enemy = c.pop_at(randi() % c.size())
@@ -144,7 +144,7 @@ func _exec(t: int, form: Array) -> void:
 			var darts := _of(form, C.ET.DART)
 			darts.shuffle()
 			tac.start_dive(darts[0], tac.strafe(darts[0]))
-			if g.wave >= 6 and darts.size() > 1:
+			if g.wave >= 10 and darts.size() > 1:
 				tac.start_dive(darts[1], tac.strafe(darts[1]), 0.6)
 		T.WEAVE:
 			var e: Enemy = _of(form, C.ET.WEAVER).pick_random()
@@ -161,12 +161,12 @@ func _exec(t: int, form: Array) -> void:
 		T.TETHER:
 			var e: Enemy = _of(form, C.ET.WARDEN).pick_random()
 			tac.start_dive(e, tac.tether(e))
-			g.tick("WARDEN: TRAKTORKEGEL", 1.6)
+			g.tick("MANTIS: FANGKEGEL", 1.6)
 		T.ESCORT:
 			var l: Enemy = _of(form, C.ET.COMMANDER).pick_random()
 			var mates := _nearest(form.filter(func(e: Enemy) -> bool:
 				return e != l and e.type != C.ET.COMMANDER and e.type != C.ET.WARDEN and absi(e.row - l.row) <= 2), l.x)
-			mates = mates.slice(0, 3 if g.wave >= 6 else 2)
+			mates = mates.slice(0, 3 if g.wave >= 10 else 2)
 			var plan := tac.swoop(l)
 			var st: Step = plan[2]
 			st.fire = 2
@@ -182,7 +182,7 @@ func _exec(t: int, form: Array) -> void:
 				m.fire_q.append([1.6 + i * 0.1, 1, 0.0, 1.0])
 			g.tick("ESKORTE-ANGRIFF", 1.4)
 		T.PINCER:
-			var n := mini(3, 1 + g.wave / 4)
+			var n := mini(3, 1 + g.wave / 8)
 			var ls := _nearest(form.filter(func(e: Enemy) -> bool: return e.x < W / 2), 0.0).slice(0, n)
 			var rs := _nearest(form.filter(func(e: Enemy) -> bool: return e.x >= W / 2), W).slice(0, n)
 			for i in ls.size():
@@ -192,7 +192,7 @@ func _exec(t: int, form: Array) -> void:
 			g.tick("ZANGENANGRIFF", 1.4)
 		T.SWARM:
 			var pts := tac.swarm_points()
-			var ms := _bottom_first(_of(form, C.ET.MITE)).slice(0, mini(7, 3 + g.wave / 3))
+			var ms := _bottom_first(_of(form, C.ET.MITE)).slice(0, mini(7, 3 + g.wave / 7))
 			for i in ms.size():
 				tac.start_dive(ms[i], tac.swarm(pts, i), i * 0.22)
 			g.tick("SCHWARMKETTE", 1.4)

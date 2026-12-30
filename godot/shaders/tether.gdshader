@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
-// Traktorkegel des Warden: durchscheinender Kegel mit dünnen, nach unten laufenden Ringen.
+// Fangkegel der Mantis: durchscheinender Kegel mit dünnen, nach unten laufenden Ringen.
 
 uniform float on = 0.0;
 uniform float fade = 1.0;
@@ -17,10 +17,10 @@ void fragment() {
 	// Ringe sind in der Mitte leicht durchgebogen, damit der Kegel rund wirkt
 	float s = (v + (1.0 - x * x) * 0.012) * len * 0.3 - TIME * 2.2;
 	float ring = smoothstep(0.09, 0.0, abs(fract(s) - 0.5)) * on * fall;
-	vec3 cyan = vec3(0.06, 0.5, 0.62);
-	vec3 orange = vec3(0.87, 0.2, 0.0);
-	vec3 teal = vec3(0.0, 0.19, 0.24);
-	vec3 col = teal * body * 2.4 + cyan * edge + mix(cyan, orange, step(1.0, mod(floor(s), 2.0))) * ring * 1.1;
+	vec3 pink = vec3(0.9, 0.1, 0.62);
+	vec3 gold = vec3(0.95, 0.72, 0.08);
+	vec3 violet = vec3(0.22, 0.03, 0.3);
+	vec3 col = violet * body * 2.4 + pink * edge + mix(pink, gold, step(1.0, mod(floor(s), 2.0))) * ring * 1.1;
 	ALBEDO = col * inside * fade * 1.6;
 	ALPHA = 1.0;
 }

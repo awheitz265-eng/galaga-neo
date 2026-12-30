@@ -123,6 +123,8 @@ var kills := 0
 var _shots0 := 0
 var _hits0 := 0
 var new_hi := false
+var won := false           # alle 50 Level geschafft
+var buzz_cd := 0.0
 var autofire := false
 
 
@@ -224,6 +226,7 @@ func new_game() -> void:
 	lives = 3
 	next_life = 30000
 	new_hi = false
+	won = false
 	shots = 0
 	hits = 0
 	kills = 0
@@ -248,13 +251,17 @@ func new_game() -> void:
 
 
 func _intro(n: int) -> String:
-	if n % 5 == 0: return "WARNUNG: KOLOSS IM ANFLUG"
-	if n == 2: return "NEU: WEAVER – Zickzack-Sturzflug"
-	if n == 3: return "NEU: WARDEN & GUARD – Vorsicht Traktorkegel!"
-	if n == 4: return "NEU: BOMBER – Splitterminen"
-	if n == 6: return "NEU: LANCER & SCHWARMKETTEN"
-	if n == 7: return "Gegner weichen jetzt aus"
-	if n % 5 == 4: return "Nächste Welle: KOLOSS"
+	if C.is_boss_level(n):
+		return "WARNUNG: %s IM ANFLUG" % C.BOSSES[clampi(n / C.BOSS_EVERY - 1, 0, C.BOSSES.size() - 1)].name
+	if n == 2: return "NEU: LIBELLE – Zickzack-Sturzflug"
+	if n == 4: return "NEU: KÄFER – gepanzert, Fächerfeuer"
+	if n == 5: return "NEU: MANTIS – Vorsicht Fangkegel!"
+	if n == 7: return "NEU: HUMMEL – Splitterminen"
+	if n == 8: return "Gegner weichen jetzt aus"
+	if n == 9: return "NEU: MOSKITO – Stechstrahl"
+	if n % C.BOSS_EVERY == 1: return "ZONE %d: %s" % [C.zone_of(n) + 1, C.ZONES[C.zone_of(n)].name]
+	if n == 21: return "Panzer werden dicker"
+	if n % C.BOSS_EVERY == C.BOSS_EVERY - 1: return "Nächstes Level: die Königin"
 	return "Bereit machen"
 
 
@@ -270,9 +277,9 @@ func _begin_wave(n: int) -> void:
 	groups.clear()
 	pending = 0
 	director.reset()
-	var is_boss := n % 5 == 0
+	var is_boss := C.is_boss_level(n)
 	if is_boss:
-		boss = Boss.new(self, n / 5)
+		boss = Boss.new(self, n / C.BOSS_EVERY)
 		formation.reset(10)
 		wave_total = 1
 		ev.play(C.Snd.WARN)
@@ -282,7 +289,7 @@ func _begin_wave(n: int) -> void:
 		for gr: Waves.Group in groups:
 			pending += gr.list.size()
 		wave_total = pending
-	set_banner("WELLE %d" % n, _intro(n), 3.0 if is_boss else 2.6)
+	set_banner("LEVEL %d" % n, _intro(n), 3.0 if is_boss or n % C.BOSS_EVERY == 1 else 2.6)
 	ev.set_wave(n, is_boss)
 
 
@@ -369,9 +376,9 @@ func drop_mine(e: Enemy) -> void:
 
 
 func _burst_mine(m: EBullet) -> void:
-	ring_shot(m.x, m.y, 8 + mini(4, wave / 4), 165.0)
-	ev.ring(m.x, m.y, C.ORANGE, 34.0, 0.3)
-	ev.spark(m.x, m.y, C.ORANGE, 6)
+	ring_shot(m.x, m.y, 8 + mini(4, wave / 9), 165.0)
+	ev.ring(m.x, m.y, C.PLASMA, 34.0, 0.3)
+	ev.spark(m.x, m.y, C.PLASMA, 6)
 
 
 func _add_p_bullet(x: float, y: float, a: float, small := false) -> void:
@@ -544,13 +551,13 @@ func _damage_turret(b: Boss, tu: Boss.Turret, dmg: float) -> void:
 	tu.flash = 0.08
 	if tu.hp > 0.0:
 		return
-	ev.explode(b.x + tu.dx, b.y + tu.dy, C.ORANGE, true)
+	ev.explode(b.x + tu.dx, b.y + tu.dy, C.VIOLET, true)
 	ev.play(C.Snd.EXPLODE_BIG)
 	add_score(1500)
 	popup(b.x + tu.dx, b.y + tu.dy, "1500", C.ORANGE, 15.0)
 	shake = 8.0
 	if b.turrets_alive() == 0:
-		tick("KERNSCHILD AUSGEFALLEN", 1.6)
+		tick("WÄCHTER GEFALLEN – HERZ OHNE SCHILD", 1.8)
 
 
 func _damage_boss(b: Boss, dmg: float) -> void:
@@ -566,11 +573,12 @@ func _damage_boss(b: Boss, dmg: float) -> void:
 		h.dead = true
 	var pts := 5000 * b.level
 	add_score(pts)
-	popup(b.x, b.y - 60.0, "KOLOSS VERNICHTET +%d" % pts, C.ORANGE, 18.0)
+	popup(b.x, b.y - 60.0, "KÖNIGIN BESIEGT +%d" % pts, C.ORANGE, 18.0)
+	ev.play(C.Snd.SCREECH)
 	for e: Enemy in enemies:
 		if not e.dead:
 			e.dead = true
-			ev.explode(e.x, e.y, C.CYAN, false)
+			ev.explode(e.x, e.y, C.ETYPES[e.type].col, false)
 	e_bullets.clear()
 	_add_powerup(b.x - 30.0, b.y, C.PU.WEAPON)
 	_add_powerup(b.x + 30.0, b.y, [C.PU.SHIELD, C.PU.DRONE, C.PU.BOMB].pick_random())
@@ -728,6 +736,7 @@ func _update(dt: float) -> void:
 		autofire = not autofire
 		tick("AUTOFEUER AN" if autofire else "AUTOFEUER AUS", 1.0)
 	wave_t += dt
+	buzz_cd -= dt
 	var p := player
 
 	if p.alive:
@@ -839,10 +848,13 @@ func _update(dt: float) -> void:
 		clear_t -= dt
 		warp = clampf((2.2 - clear_t) / 0.8, 0.0, 1.0) if clear_t < 2.2 else 0.0
 		if clear_t <= 0.0:
-			_begin_wave(wave + 1)
+			if wave >= C.LEVELS:
+				_victory()
+			else:
+				_begin_wave(wave + 1)
 
 
-func _dodge_shots() -> void:  # ab Welle 5
+func _dodge_shots() -> void:  # ab Level 8
 	for e: Enemy in enemies:
 		if e.dead or e.juke_cd > 0.0 or (e.state != C.ES.DIVE and e.state != C.ES.ESCORT):
 			continue
@@ -865,9 +877,17 @@ func _wave_cleared() -> void:
 	if wave_deaths == 0:
 		add_score(2000)
 		sub += "   UNVERSEHRT +2000"
-	set_banner("KOLOSS BESIEGT" if boss != null else "WELLE GESCHAFFT", sub, 2.4)
+	set_banner("DER SCHWARM IST BESIEGT" if wave >= C.LEVELS else ("KÖNIGIN BESIEGT" if boss != null else "LEVEL GESCHAFFT"), sub, 2.4)
 	e_bullets.clear()
 	ev.play(C.Snd.WAVE_CLEAR)
+
+
+## Nach Level 50: Siegbildschirm (gleicher Zustand wie Spielende, aber «won»).
+func _victory() -> void:
+	won = true
+	add_score(lives * 10000)
+	_game_over()
+	ev.play(C.Snd.VICTORY)
 
 
 func _game_over() -> void:
@@ -909,7 +929,7 @@ func _collisions() -> void:
 			b.dead = true
 			hits += 1
 			add_score(30)
-			ev.explode(m.x, m.y, C.ORANGE, false)
+			ev.explode(m.x, m.y, C.PLASMA, false)
 			ev.play(C.Snd.HIT)
 			break
 		if b.dead:
@@ -921,11 +941,11 @@ func _collisions() -> void:
 				continue
 			b.dead = true
 			if part == Boss.Part.HULL:
-				ev.spark(b.x, b.y, C.TAUPE, 2)
+				ev.spark(b.x, b.y, C.GOLD, 2)
 				continue
 			hits += 1
 			ev.play(C.Snd.HIT)
-			ev.spark(b.x, b.y, C.CYAN if (part == Boss.Part.CORE and bo.turrets_alive() > 0) else C.ORANGE, 3)
+			ev.spark(b.x, b.y, C.SKYBLUE if (part == Boss.Part.CORE and bo.turrets_alive() > 0) else C.PLASMA, 3)
 			if part == Boss.Part.CORE:
 				_damage_boss(bo, 1.0)
 			else:

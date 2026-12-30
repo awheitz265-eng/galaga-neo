@@ -39,6 +39,9 @@ func start_dive(e: Enemy, plan: Array, delay := 0.0) -> void:
 	e.spd = maxf(e.spd, 120.0)
 	e.leader = null
 	e.delay = delay
+	if g.buzz_cd <= 0.0:   # Anflugsummen, aber nicht für jedes Tier einzeln
+		g.buzz_cd = 0.45
+		g.ev.play(C.Snd.BUZZ)
 	if delay <= 0.0:
 		e.next_step()  # sonst startet Enemy.update den Plan nach der Verzögerung
 
@@ -46,7 +49,7 @@ func start_dive(e: Enemy, plan: Array, delay := 0.0) -> void:
 func swoop(e: Enemy) -> Array:
 	return _loop(e, _out(e)) + [
 		Step.mk(func(_e: Enemy) -> Vector2: return Vector2(pred_x(0.9), H * 0.6), 290.0, 3.2,
-			{"fire": 2 if g.wave > 4 else 1, "fire_gap": 0.22}),
+			{"fire": 2 if g.wave > 7 else 1, "fire_gap": 0.22}),
 		Step.mk(func(en: Enemy) -> Vector2: return Vector2(en.x + (g.player.x - en.x) * 0.6 + randf_range(-40.0, 40.0), H + 90.0),
 			330.0, 2.2, {"time": 3.0}),
 	]

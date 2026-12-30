@@ -3,3 +3,4 @@ build/
 *.apk
 export_credentials.cfg
 *.translation
+__pycache__/

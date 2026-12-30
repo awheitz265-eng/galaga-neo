@@ -1,6 +1,6 @@
 class_name Difficulty
 extends RefCounted
-## Schwierigkeitskurve je Welle.
+## Schwierigkeitskurve über die 50 Level (p = 0 bei Level 1, 1 bei Level 50).
 
 var dive_every: float
 var max_divers: int
@@ -16,15 +16,16 @@ var group_gap: float
 
 
 func _init(n: int) -> void:
-	var k := float(n - 1)
-	dive_every = maxf(0.5, 2.5 - k * 0.15)
-	max_divers = mini(12, 2 + int(k * 0.75))
-	bullet_speed = minf(440.0, 205.0 + k * 14.0)
-	speed_mul = minf(1.7, 1.0 + k * 0.045)
-	fire_mul = minf(2.6, 1.0 + k * 0.11)
-	lead = minf(1.0, 0.15 + k * 0.085)
-	dodge = 0.0 if n < 5 else minf(0.55, (n - 4) * 0.07)
-	elite = 0.0 if n < 4 else minf(0.4, (n - 3) * 0.045)
-	entry_fire = 0.0 if n < 3 else minf(0.5, (n - 2) * 0.07)
-	form_fire = 0.0 if n < 4 else minf(1.6, (n - 3) * 0.18)
-	group_gap = maxf(0.9, 1.7 - k * 0.06)
+	var p := clampf((n - 1) / float(C.LEVELS - 1), 0.0, 1.0)
+	var q := pow(p, 0.75)   # steigt am Anfang etwas schneller
+	dive_every = lerpf(2.6, 0.5, q)
+	max_divers = 2 + int(q * 10.0)
+	bullet_speed = lerpf(200.0, 440.0, q)
+	speed_mul = lerpf(1.0, 1.7, q)
+	fire_mul = lerpf(1.0, 2.6, q)
+	lead = minf(1.0, 0.12 + q * 1.1)
+	dodge = 0.0 if n < 8 else minf(0.55, (n - 7) * 0.016)
+	elite = 0.0 if n < 6 else minf(0.42, (n - 5) * 0.012)
+	entry_fire = 0.0 if n < 4 else minf(0.5, (n - 3) * 0.014)
+	form_fire = 0.0 if n < 5 else minf(1.7, (n - 4) * 0.045)
+	group_gap = lerpf(1.7, 0.85, q)

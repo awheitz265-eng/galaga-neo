@@ -8,7 +8,7 @@ Moderner Arcade-Shooter im Stil der klassischen 80er-Jahre-Formationsshooter. Ei
 
 ## Android-Apps
 
-- [`godot/`](godot/README.md) – **Nova Swarm 3D**: 3D-Fassung mit Godot 4, Modelle und Texturen aus Blender.
+- [`godot/`](godot/README.md) – **Nova Swarm 3D**: 3D-Fassung mit Godot 4, Modelle und Texturen aus Blender. Der Schwarm besteht hier aus Insekten; Kampagne mit 50 Leveln und einer Königin alle zehn Level.
 - [`android/`](android/README.md) – native 2D-Fassung in Kotlin (inklusive Tabletop-Modus für halb gefaltete Geräte).
 
 Beide sind für Faltgeräte ausgelegt und lassen sich nebeneinander installieren.

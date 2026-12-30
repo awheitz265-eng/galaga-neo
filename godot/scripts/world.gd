@@ -55,7 +55,19 @@ var _t := 0.0
 
 var _meshes := {}
 var _enemy_mesh: Array[Mesh] = []
-var _flash_mat: StandardMaterial3D
+var _flash_mat: ShaderMaterial
+var _bug_mat: ShaderMaterial
+var _wing_mat: ShaderMaterial
+var _queen_bug: ShaderMaterial
+var _queen_wing: ShaderMaterial
+var _queen_level := 0
+var _fill: DirectionalLight3D
+var _atmo: ShaderMaterial
+var _planet_mat: ShaderMaterial
+var _zone := -1
+var _zone_hue := 0.0
+var _zone_fill := Color.WHITE
+var _zone_atmo := Color.WHITE
 var _views := {}           # Enemy -> EnemyView
 var _pool: Array = []      # je Gegnertyp freie MeshInstance3D
 var _show: Array[MeshInstance3D] = []
@@ -84,7 +96,6 @@ var _hz := {}              # Hazard -> MeshInstance3D
 var _mines := {}           # EBullet -> MeshInstance3D
 var _ups := {}             # PowerUp -> Node3D
 var _mine_pool: Array[MeshInstance3D] = []
-var _up_rims: Array[StandardMaterial3D] = []
 var _font: Font
 var _planet: Node3D
 var _rocks: Array = []     # Einträge: [node, achse, drehtempo, flugtempo]
@@ -123,11 +134,11 @@ func _build_scene() -> void:
 
 	# Kleiner Himmel nur für Umgebungslicht und Spiegelungen auf den Metallrümpfen.
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.22, 0.5, 0.58)
-	sky_mat.sky_horizon_color = Color(0.5, 0.85, 0.92)
-	sky_mat.ground_horizon_color = Color(0.55, 0.3, 0.05)
-	sky_mat.ground_bottom_color = Color(0.02, 0.06, 0.08)
-	sky_mat.sky_energy_multiplier = 1.3
+	sky_mat.sky_top_color = Color(0.3, 0.3, 0.85)
+	sky_mat.sky_horizon_color = Color(1.0, 0.82, 0.95)
+	sky_mat.ground_horizon_color = Color(1.0, 0.55, 0.3)
+	sky_mat.ground_bottom_color = Color(0.1, 0.02, 0.16)
+	sky_mat.sky_energy_multiplier = 1.5
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
@@ -143,7 +154,10 @@ func _build_scene() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 1.6
 	env.glow_enabled = true
-	env.glow_intensity = 0.75
+	env.glow_intensity = 0.8
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.04
 	env.glow_strength = 1.05
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.0
@@ -157,15 +171,29 @@ func _build_scene() -> void:
 	key.light_color = Color(1.0, 0.96, 0.9)
 	key.light_energy = 1.5
 	add_child(key)
-	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(-28.0, -135.0, 0.0)
-	fill.light_color = C.CYAN
-	fill.light_energy = 0.55
-	add_child(fill)
+	_fill = DirectionalLight3D.new()
+	_fill.rotation_degrees = Vector3(-28.0, -135.0, 0.0)
+	_fill.light_energy = 0.75
+	add_child(_fill)
+	# Streiflicht von hinten: lässt die Kanten der Chitinpanzer aufblitzen
+	var back := DirectionalLight3D.new()
+	back.rotation_degrees = Vector3(-18.0, 170.0, 0.0)
+	back.light_color = Color(1.0, 0.9, 1.0)
+	back.light_energy = 0.6
+	add_child(back)
 
 
 func _load_models() -> void:
-	var names := ["player", "drone", "boss", "turret", "powerup", "mine", "asteroid0", "asteroid1", "asteroid2"]
+	var palette: Texture2D = load("res://textures/palette.png")
+	_bug_mat = _shader_mat("bug")
+	_bug_mat.set_shader_parameter("palette", palette)
+	_wing_mat = _shader_mat("wing")
+	_wing_mat.set_shader_parameter("palette", palette)
+	_queen_bug = _bug_mat.duplicate()
+	_queen_wing = _wing_mat.duplicate()
+	_queen_wing.set_shader_parameter("amp", 0.26)
+	_queen_wing.set_shader_parameter("lift", 0.1)
+	var names := ["player", "drone", "queen", "guardwasp", "pod", "comb0", "comb1", "comb2", "cell0", "cell1", "cell2", "cell3"]
 	for et: Dictionary in C.ETYPES:
 		names.append(et.key)
 	for n: String in names:
@@ -177,7 +205,12 @@ func _load_models() -> void:
 			var m := mesh.surface_get_material(i) as StandardMaterial3D
 			if m == null:
 				continue
-			if m.emission_enabled and m.resource_name != "glass":
+			# Insekten: Körper und Flügel teilen sich je ein Shader-Material
+			if m.resource_name == "bug":
+				mesh.surface_set_material(i, _queen_bug if n == "queen" else _bug_mat)
+			elif m.resource_name == "wing":
+				mesh.surface_set_material(i, _queen_wing if n == "queen" else _wing_mat)
+			elif m.emission_enabled and m.resource_name != "glass":
 				m.emission_energy_multiplier = GLOW
 			elif m.resource_name.begins_with("hull"):
 				m.rim_enabled = true
@@ -187,11 +220,7 @@ func _load_models() -> void:
 	for et: Dictionary in C.ETYPES:
 		_enemy_mesh.append(_meshes[et.key])
 		_pool.append([])
-	_flash_mat = StandardMaterial3D.new()
-	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_flash_mat.albedo_color = Color(1.4, 1.4, 1.4, 0.85)
+	_flash_mat = _shader_mat("hit")
 
 
 func _shader_mat(file: String) -> ShaderMaterial:
@@ -225,7 +254,7 @@ func _build_backdrop() -> void:
 	mm.instance_count = 520
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var tints := [C.WHITE, C.WHITE, C.CYAN, C.CYAN, C.TAUPE, C.ORANGE]
+	var tints := [Color.WHITE, Color.WHITE, C.GOLD, C.PLASMA, C.SKYBLUE, C.VENOM, C.VIOLET]
 	for i in mm.instance_count:
 		var depth := rng.randf()
 		mm.set_instance_transform(i, Transform3D(Basis(), Vector3(rng.randf_range(-70.0, 70.0), -8.0 - depth * 90.0, 0.0)))
@@ -246,30 +275,24 @@ func _build_backdrop() -> void:
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.0
 	sphere.height = 2.0
-	var pm := StandardMaterial3D.new()
-	pm.albedo_texture = load("res://textures/planet.png")
-	pm.albedo_color = Color(0.85, 0.88, 0.95)
-	pm.roughness = 0.85
-	pm.metallic_specular = 0.2
+	_planet_mat = _shader_mat("planet")
+	_planet_mat.set_shader_parameter("tex", load("res://textures/planet.png"))
 	var body := _mesh_node(sphere, _planet)
-	body.material_override = pm
+	body.material_override = _planet_mat
 	body.rotation_degrees = Vector3(18.0, 0.0, 24.0)
 	var atmo := _mesh_node(sphere, _planet)
 	atmo.scale = Vector3.ONE * 1.07
-	atmo.material_override = _shader_mat("atmosphere")
+	_atmo = _shader_mat("atmosphere")
+	atmo.material_override = _atmo
 	_planet.scale = Vector3.ONE * 12.0
 	_planet.position = Vector3(-21.0, -110.0, -40.0)
 
-	# Asteroiden zwischen Planet und Spielebene
-	var rock_mat := StandardMaterial3D.new()
-	rock_mat.albedo_color = Color(0.16, 0.2, 0.22)
-	rock_mat.roughness = 0.95
+	# Wabenbruchstücke treiben zwischen Planet und Spielebene
 	for i in 9:
-		var node := _mesh_node(_meshes["asteroid%d" % (i % 3)])
-		node.material_override = rock_mat
-		var depth := rng.randf_range(10.0, 55.0)
+		var node := _mesh_node(_meshes["comb%d" % (i % 3)])
+		var depth := rng.randf_range(12.0, 55.0)
 		node.position = Vector3(rng.randf_range(-34.0, 34.0), -depth, rng.randf_range(-60.0, 60.0))
-		node.scale = Vector3.ONE * rng.randf_range(0.7, 2.4)
+		node.scale = Vector3.ONE * rng.randf_range(0.8, 2.2)
 		var axis := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)).normalized()
 		_rocks.append([node, axis, rng.randf_range(0.1, 0.5), 1.6 - depth * 0.02])
 
@@ -308,17 +331,21 @@ func _build_fx() -> void:
 
 	var prism := PrismMesh.new()
 	prism.size = Vector3(0.34, 0.3, 0.1)
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = C.SLATE
-	sm.metallic = 0.8
-	sm.roughness = 0.35
-	sm.emission_enabled = true
-	sm.emission = C.ORANGE
-	sm.emission_energy_multiplier = 0.35
-	for i in 40:
+	# Panzersplitter in drei schillernden Farben
+	var shard_mats: Array[StandardMaterial3D] = []
+	for c: Color in [C.GOLD, C.VENOM, C.PLASMA]:
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = c
+		sm.metallic = 0.85
+		sm.roughness = 0.25
+		sm.emission_enabled = true
+		sm.emission = c
+		sm.emission_energy_multiplier = 0.5
+		shard_mats.append(sm)
+	for i in 42:
 		var sh := Shard.new()
 		sh.node = _mesh_node(prism)
-		sh.node.material_override = sm
+		sh.node.material_override = shard_mats[i % 3]
 		sh.node.visible = false
 		_shards.append(sh)
 
@@ -344,10 +371,10 @@ func _build_actors() -> void:
 		d.visible = false
 		_drones.append(d)
 
-	_boss = _mesh_node(_meshes.boss)
+	_boss = _mesh_node(_meshes.queen)
 	_boss.visible = false
 	for i in 2:
-		var tu := _mesh_node(_meshes.turret)
+		var tu := _mesh_node(_meshes.guardwasp)
 		tu.visible = false
 		_turrets.append(tu)
 	var bs := SphereMesh.new()
@@ -355,23 +382,13 @@ func _build_actors() -> void:
 	bs.height = 68.0 * S
 	_boss_shield = _mesh_node(bs)
 	_boss_shield.material_override = _shader_mat("shield")
+	(_boss_shield.material_override as ShaderMaterial).set_shader_parameter("tint", C.SKYBLUE)
 	_boss_shield.scale = Vector3(1.0, 0.55, 1.0)
 	_boss_shield.visible = false
 	_boss_light = OmniLight3D.new()
 	_boss_light.omni_range = 9.0
 	_boss_light.visible = false
 	add_child(_boss_light)
-
-	# Rand der Power-ups je Typ einfärben
-	var base: Mesh = _meshes.powerup
-	for i in C.PUPS.size():
-		var rim: StandardMaterial3D = null
-		for s in base.get_surface_count():
-			var m := base.surface_get_material(s) as StandardMaterial3D
-			if m.resource_name == "rim":
-				rim = m.duplicate()
-				rim.emission = C.PUPS[i].col
-		_up_rims.append(rim)
 
 	# Galerie der Gegnertypen für den Titelbildschirm
 	for i in C.ETYPES.size():
@@ -446,7 +463,7 @@ func explode(x: float, y: float, col: Color, big: bool) -> void:
 	var p := pos(x, y, 0.2)
 	_add_part(p, Vector3.ZERO, 0.22 if big else 0.14, 64.0 if big else 30.0, col.lerp(C.WHITE, 0.5), 2)
 	for i in (26 if big else 12):
-		var hot := col if randf() < 0.65 else C.ORANGE
+		var hot := col if randf() < 0.6 else (C.GOLD if randf() < 0.5 else Color(col.g, col.b, col.r))
 		_add_part(p, _rand_dir() * randf_range(40.0, 330.0 if big else 200.0) * S, randf_range(0.4, 1.1 if big else 0.75),
 				randf_range(9.0, 26.0 if big else 15.0), hot, 0)
 	for i in (20 if big else 8):
@@ -533,6 +550,7 @@ func sync(g: Game, dt: float) -> void:
 	_star_mat.set_shader_parameter("scroll", _scroll * 9.0)
 	_star_mat.set_shader_parameter("warp", g.warp)
 	_backdrop_objects(dt * (1.0 + g.warp * 9.0))
+	_sync_zone(0 if title else C.zone_of(g.wave), dt)
 
 	var sh := g.shake * 0.5 * S
 	cam.position = _cam_pos + (Vector3(randf_range(-sh, sh), 0.0, randf_range(-sh, sh)) if g.shake > 0.0 and dt > 0.0 else Vector3.ZERO)
@@ -541,8 +559,8 @@ func sync(g: Game, dt: float) -> void:
 		var n := _show[i]
 		n.visible = title
 		if title:
-			n.basis = Basis(Vector3.UP, PI + sin(_t * 0.9 + i * 1.7) * 0.5) * Basis(Vector3.BACK, sin(_t * 1.3 + i) * 0.45) \
-					* Basis(Vector3.RIGHT, 0.25)
+			n.basis = (Basis(Vector3.UP, PI + sin(_t * 0.9 + i * 1.7) * 0.5) * Basis(Vector3.BACK, sin(_t * 1.3 + i) * 0.35) \
+					* Basis(Vector3.RIGHT, 0.25)).scaled(Vector3.ONE * 1.35)
 
 	_sync_enemies(g, dt, not title)
 	_sync_boss(g, dt, not title)
@@ -552,6 +570,23 @@ func sync(g: Game, dt: float) -> void:
 	_sync_hazards(g, not title)
 	_update_fx(dt)
 	_mm.visible_instance_count = _n
+
+
+## Jede Zone (zehn Level) hat eigene Nebel-, Planeten- und Lichtfarben; der Wechsel blendet weich über.
+func _sync_zone(zone: int, dt: float) -> void:
+	var z: Dictionary = C.ZONES[zone]
+	var first := _zone < 0
+	if zone == _zone and is_equal_approx(_zone_hue, z.hue):
+		return
+	_zone = zone
+	var k := 1.0 if first else minf(1.0, dt * 0.9)
+	_zone_hue = z.hue if first or absf(_zone_hue - z.hue) < 0.002 else lerpf(_zone_hue, z.hue, k)
+	_zone_fill = _zone_fill.lerp(z.fill, k)
+	_zone_atmo = _zone_atmo.lerp(z.atmo, k)
+	_bd_mat.set_shader_parameter("hue", _zone_hue)
+	_planet_mat.set_shader_parameter("hue", _zone_hue)
+	_atmo.set_shader_parameter("tint", _zone_atmo)
+	_fill.light_color = _zone_fill
 
 
 func _backdrop_objects(dt: float) -> void:
@@ -597,9 +632,12 @@ func _sync_enemies(g: Game, dt: float, show: bool) -> void:
 					pos(e.x, e.y, bob))
 			v.node.material_overlay = _flash_mat if e.flash > 0.0 else null
 			if e.elite:
-				_dot(e.x, e.y, e.r * 2.2, C.CYAN, 0.5 + 0.2 * sin(e.anim * 6.0), 0.0, -0.4)
+				_dot(e.x, e.y, e.r * 1.8, C.VIOLET, 0.42 + 0.16 * sin(e.anim * 6.0), 0.0, -0.4)
 			if not e.loot.is_empty():
-				_dot(e.x, e.y, e.r * 2.6, C.ORANGE, 0.7 + 0.4 * sin(e.anim * 10.0), 0.0, -0.4)
+				_dot(e.x, e.y, e.r * 2.6, C.GOLD, 0.7 + 0.4 * sin(e.anim * 10.0), 0.0, -0.4)
+			if dt > 0.0 and (e.state == C.ES.DIVE or e.state == C.ES.ESCORT) and randf() < dt * 46.0:
+				# Leuchtspur im Sturzflug
+				_add_part(pos(e.x - cos(e.heading) * e.r, e.y - sin(e.heading) * e.r, 0.05), Vector3.ZERO, 0.3, 3.2, C.ETYPES[e.type].col, 0)
 	for e: Enemy in _views.keys():
 		var v: EnemyView = _views[e]
 		if not v.used:
@@ -623,9 +661,15 @@ func _sync_boss(g: Game, dt: float, show: bool) -> void:
 	if dt > 0.0:
 		_boss_roll = lerpf(_boss_roll, clampf((b.x - _boss_px) / dt * 0.0022, -0.3, 0.3), minf(1.0, dt * 4.0))
 		_boss_px = b.x
+	if b.level != _queen_level:
+		_queen_level = b.level
+		var hue: float = C.BOSSES[clampi(b.level - 1, 0, C.BOSSES.size() - 1)].hue
+		_queen_bug.set_shader_parameter("hue", hue)
+		_queen_wing.set_shader_parameter("hue", hue)
 	var basis := Basis(Vector3.BACK, -_boss_roll)
 	var origin := pos(b.x + jx, b.y, -0.2)
-	_boss.transform = Transform3D(basis, origin)
+	# Die Königin blickt zum Spieler (Modellkopf zeigt nach -Z, daher halbe Drehung)
+	_boss.transform = Transform3D(basis * Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -0.12), origin)
 	_boss.material_overlay = _flash_mat if b.flash > 0.0 else null
 	for i in 2:
 		var tu: Boss.Turret = b.turrets[i]
@@ -634,13 +678,14 @@ func _sync_boss(g: Game, dt: float, show: bool) -> void:
 		if tu.hp > 0.0:
 			var tx := b.x + tu.dx
 			var ty := b.y + tu.dy
-			var rot := atan2(g.player.y - ty, g.player.x - tx) - PI / 2
-			node.transform = Transform3D(Basis(Vector3.UP, -rot), origin + basis * Vector3(tu.dx * S, 0.5, tu.dy * S))
+			var rot := atan2(g.player.y - ty, g.player.x - tx) + PI / 2
+			node.transform = Transform3D(Basis(Vector3.UP, -rot) * Basis(Vector3.BACK, sin(b.t * 2.0 + i * 2.0) * 0.2),
+					origin + basis * Vector3(tu.dx * S, 1.0 + 0.12 * sin(b.t * 3.0 + i), tu.dy * S))
 			node.material_overlay = _flash_mat if tu.flash > 0.0 else null
 	var shielded := b.turrets_alive() > 0
-	var col := C.CYAN if shielded else C.ORANGE
-	var r := (26.0 if shielded else 32.0) * (0.7 + 0.3 * sin(b.t * 6.0)) + (8.0 if b.flash > 0.0 else 0.0)
-	_dot(b.x + jx, b.y + 4.0, r * 1.3, col, 1.3, 0.8, 1.3)
+	var col := C.SKYBLUE if shielded else C.PLASMA
+	var r := (22.0 if shielded else 28.0) * (0.7 + 0.3 * sin(b.t * 6.0)) + (8.0 if b.flash > 0.0 else 0.0)
+	_dot(b.x + jx, b.y + 4.0, r * 0.85, col, 0.9, 0.25, 1.3)
 	_boss_light.position = pos(b.x, b.y + 4.0, 2.2)
 	_boss_light.light_color = col
 	_boss_light.light_energy = 2.0 + r * 0.06
@@ -692,8 +737,8 @@ func _sync_bullets(g: Game, show: bool) -> void:
 	for b: Game.PBullet in g.p_bullets:
 		var k := 0.7 if b.small else 1.0
 		_fx(pos(b.x, b.y, 0.15), 0.5 * k, 2.1 * k, -b.ang, bolt, 1.7, 1.0)
-	var orange := _lc(C.ORANGE)
-	var cyan := _lc(C.CYAN)
+	var venom := _lc(C.VENOM)
+	var plasma := _lc(C.PLASMA)
 	var seen := {}
 	for b: Game.EBullet in g.e_bullets:
 		match b.kind:
@@ -701,18 +746,20 @@ func _sync_bullets(g: Game, show: bool) -> void:
 				seen[b] = true
 				var m: MeshInstance3D = _mines.get(b)
 				if m == null:
-					m = _mine_pool.pop_back() if not _mine_pool.is_empty() else _mesh_node(_meshes.mine)
+					m = _mine_pool.pop_back() if not _mine_pool.is_empty() else _mesh_node(_meshes.pod)
 					m.visible = true
 					_mines[b] = m
-				m.transform = Transform3D(Basis(Vector3.UP, g.t * 2.0) * Basis(Vector3.RIGHT, 0.5), pos(b.x, b.y, 0.1))
+				var pulse := 1.0 + 0.12 * sin(g.t * (40.0 if b.fuse - b.t < 0.5 else 8.0))
+				m.transform = Transform3D((Basis(Vector3.UP, g.t * 2.0) * Basis(Vector3.RIGHT, 0.5)).scaled(Vector3.ONE * pulse), pos(b.x, b.y, 0.1))
 				var blink := sin(g.t * (50.0 if b.fuse - b.t < 0.5 else 10.0)) > 0.0
-				_dot(b.x, b.y, 14.0, C.ORANGE if blink else C.TAUPE, 1.0, 0.0, -0.2)
-				var rr := (9.0 + sin(g.t * 12.0) * 1.5) * 2.5 * S
-				_fx(pos(b.x, b.y, 0.4), rr, rr, 0.0, orange, 1.2, 0.0, 1.0)
+				_dot(b.x, b.y, 15.0, C.CRIMSON if blink else C.VIOLET, 1.0, 0.0, -0.2)
+				var rr := (10.0 + sin(g.t * 12.0) * 1.5) * 2.5 * S
+				_fx(pos(b.x, b.y, 0.4), rr, rr, 0.0, plasma, 1.2, 0.0, 1.0)
 			C.BK.RING:
-				_fx(pos(b.x, b.y, 0.15), 1.25, 1.25, 0.0, cyan, 1.5, 1.0)
+				_fx(pos(b.x, b.y, 0.15), 1.3, 1.3, 0.0, plasma, 1.6, 1.0)
 			_:
-				_fx(pos(b.x, b.y, 0.15), 1.35, 1.35, 0.0, orange, 1.6, 1.0)
+				# Giftstachel: in Flugrichtung gestreckt
+				_fx(pos(b.x, b.y, 0.15), 1.05, 2.0, atan2(b.vx, b.vy), venom, 1.8, 1.0)
 	for b: Game.EBullet in _mines.keys():
 		if not seen.has(b):
 			var m: MeshInstance3D = _mines[b]
@@ -730,10 +777,7 @@ func _sync_powerups(g: Game, show: bool) -> void:
 			if n == null:
 				n = Node3D.new()
 				add_child(n)
-				var mi := _mesh_node(_meshes.powerup, n)
-				for s in mi.mesh.get_surface_count():
-					if mi.mesh.surface_get_material(s).resource_name == "rim":
-						mi.set_surface_override_material(s, _up_rims[u.type])
+				_mesh_node(_meshes["cell%d" % u.type], n)
 				var lab := Label3D.new()
 				lab.text = C.PUPS[u.type].label
 				lab.font = _font
@@ -744,12 +788,12 @@ func _sync_powerups(g: Game, show: bool) -> void:
 				lab.no_depth_test = true
 				lab.modulate = Color(1.6, 1.6, 1.6)
 				lab.rotation.x = -PI / 2
-				lab.position = Vector3(0.0, 0.3, 0.06)
+				lab.position = Vector3(0.0, 0.32, 0.06)
 				n.add_child(lab)
 				_ups[u] = n
 			n.position = pos(u.x, u.y, 0.1)
 			var mesh_node: MeshInstance3D = n.get_child(0)
-			mesh_node.basis = Basis(Vector3.UP, u.t * 1.5) * Basis(Vector3.RIGHT, sin(u.t * 2.4) * 0.5)
+			mesh_node.basis = Basis(Vector3.UP, sin(u.t * 1.5) * 0.5) * Basis(Vector3.RIGHT, sin(u.t * 2.4) * 0.35)
 			_dot(u.x, u.y, 26.0, C.PUPS[u.type].col, 0.75 + 0.3 * sin(u.t * 6.0), 0.0, -0.3)
 	for u: Game.PowerUp in _ups.keys():
 		if not seen.has(u):
@@ -789,14 +833,14 @@ func _sync_hazards(g: Game, show: bool) -> void:
 					var width := (7.0 if charging else (62.0 if sweep else 56.0)) * S
 					n.transform = Transform3D(Basis(Vector3.UP, PI / 2 - a).scaled_local(Vector3(width, 1.0, length)), pos(h.x, h.y, 0.3))
 					m.set_shader_parameter("mode", 0.0 if charging else 1.0)
-					m.set_shader_parameter("tint", C.ORANGE if charging else C.CYAN)
+					m.set_shader_parameter("tint", C.GOLD if charging else (C.HONEY if sweep else C.CRIMSON))
 					m.set_shader_parameter("len", length)
 					m.set_shader_parameter("charge", k)
 					m.set_shader_parameter("fade", fade)
 					if charging:
-						_dot(h.x, h.y, 6.0 + k * 14.0, C.ORANGE, 1.2, 0.6, 0.5)
+						_dot(h.x, h.y, 6.0 + k * 14.0, C.GOLD, 1.2, 0.6, 0.5)
 					else:
-						_dot(h.x, h.y, 34.0 if sweep else 26.0, C.CYAN, 1.5 * fade, 1.0, 0.5)
+						_dot(h.x, h.y, 34.0 if sweep else 26.0, C.HONEY if sweep else C.CRIMSON, 1.5 * fade, 1.0, 0.5)
 				C.HK.TETHER:
 					var length := BOTTOM - h.y
 					var half := 10.0 + length * 0.17
@@ -805,7 +849,7 @@ func _sync_hazards(g: Game, show: bool) -> void:
 					m.set_shader_parameter("fade", clampf((h.dur - h.t) / 0.25, 0.0, 1.0) * clampf(h.t / 0.45, 0.0, 1.0))
 					m.set_shader_parameter("len", length * S)
 					m.set_shader_parameter("apex", 10.0 / half)
-					_dot(h.x, h.y, 14.0, C.TEAL, 1.2, 0.5, 0.5)
+					_dot(h.x, h.y, 14.0, C.PLASMA, 1.2, 0.5, 0.5)
 	for h: Hazard in _hz.keys():
 		if not seen.has(h):
 			(_hz[h] as Node3D).queue_free()

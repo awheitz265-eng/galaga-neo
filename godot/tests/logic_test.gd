@@ -27,28 +27,50 @@ func started(wave := 1, god := false, bot := false) -> Game:
 
 
 func _init() -> void:
-	# Bot spielt mehrere Wellen inklusive Boss
+	# Aufbau: Boss genau alle zehn Level, fünf Zonen, Schwierigkeit steigt monoton
+	for n in range(1, C.LEVELS + 1):
+		check(C.is_boss_level(n) == (n % 10 == 0), "Boss-Level %d" % n)
+		check(C.zone_of(n) == (n - 1) / 10, "Zone von Level %d" % n)
+		if n > 1:
+			var a := Difficulty.new(n - 1)
+			var b := Difficulty.new(n)
+			check(b.dive_every <= a.dive_every and b.max_divers >= a.max_divers and b.bullet_speed >= a.bullet_speed
+					and b.speed_mul >= a.speed_mul and b.fire_mul >= a.fire_mul and b.lead >= a.lead and b.dodge >= a.dodge
+					and b.elite >= a.elite and b.group_gap <= a.group_gap, "Schwierigkeit fällt bei Level %d" % n)
+	check(C.BOSSES.size() == C.LEVELS / C.BOSS_EVERY and C.ZONES.size() == C.BOSSES.size(), "Anzahl Bosse/Zonen")
+
+	# Bot (unverwundbar) spielt alle 50 Level bis zum Sieg
 	var g := started(1, true, true)
-	run(g, 1500.0, func() -> bool:
+	var seen_boss := {}
+	var last := [1, 0.0]
+	var slowest := [0, 0.0]
+	run(g, 9000.0, func() -> bool:
 		for e: Enemy in g.enemies:
 			if not (is_finite(e.x) and is_finite(e.y) and is_finite(e.heading)):
 				check(false, "NaN bei %s" % e.def.name)
 				return true
-		return g.wave >= 8)
-	check(g.wave == 8, "Welle 8 nicht erreicht (Welle %d nach %.0f s)" % [g.wave, g.t])
-	check(g.kills > 200, "zu wenige Abschüsse: %d" % g.kills)
-	print("Wellen 1-7: %.0f s Spielzeit, %d Abschüsse, %d Punkte" % [g.t, g.kills, g.score])
-
-	# Jede spätere Welle läuft stabil
-	for w in range(9, 17):
-		var gw := started(w, true, true)
-		run(gw, 600.0, func() -> bool: return gw.wave > w)
-		check(gw.wave == w + 1, "Welle %d nicht beendet" % w)
+		if g.boss != null:
+			seen_boss[g.wave] = g.boss.level
+		if g.wave != last[0]:   # Felder einzeln setzen: Lambdas kopieren lokale Variablen
+			if g.t - last[1] > slowest[1]:
+				slowest[0] = last[0]
+				slowest[1] = g.t - last[1]
+			last[0] = g.wave
+			last[1] = g.t
+		return g.state == C.GS.OVER)
+	check(g.won and g.wave == C.LEVELS, "kein Sieg (Level %d nach %.0f s)" % [g.wave, g.t])
+	check(seen_boss == {10: 1, 20: 2, 30: 3, 40: 4, 50: 5}, "Bosse: %s" % str(seen_boss))
+	check(g.kills > 1500, "zu wenige Abschüsse: %d" % g.kills)
+	print("Level 1-50: %.0f s Spielzeit, %d Abschüsse, %d Punkte, längstes Level %d (%.0f s)" % [g.t, g.kills, g.score, slowest[0], slowest[1]])
+	run(g, 2.0)
+	g.press(C.Btn.TAP)
+	g.frame(0.016)
+	check(g.state == C.GS.PLAY and g.wave == 1 and not g.won, "Neustart nach Sieg")
 
 	# Ohne Unverwundbarkeit endet das Spiel und speichert den Rekord
 	var saver := SaveProbe.new()
 	var g2 := Game.new(saver)
-	g2.start_wave = 6
+	g2.start_wave = 12
 	g2.bot = true
 	g2.new_game()
 	run(g2, 1200.0, func() -> bool: return g2.state == C.GS.OVER)

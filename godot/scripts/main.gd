@@ -90,6 +90,8 @@ func _process(delta: float) -> void:
 	if game.state != _state:
 		_state = game.state
 		print("Zustand ", ["TITEL", "SPIEL", "PAUSE", "ENDE"][_state])
+		if _state == C.GS.TITLE:
+			sound.title_music()
 	world.sync(game, 0.0 if game.state == C.GS.PAUSED else minf(delta, 0.05))
 	sound.set_paused(game.state == C.GS.PAUSED)
 	hud.queue_redraw()
@@ -274,16 +276,21 @@ func _run_shot() -> void:
 		game.start_wave = int(_shot.get("wave", "1"))
 		game.bot = scene != "over"
 		game.god = scene != "over"
+		if scene == "win":
+			secs = 900.0
 		game.new_game()
 		if scene == "over":
 			game.lives = 1
+		if scene == "win":   # Endkampf mit voller Bewaffnung, damit der Bot ihn zügig gewinnt
+			game.player.weapon = 5
+			game.player.drones = 2
 		var step := 1.0 / 60.0
 		var n := int(secs * 60.0)
 		for i in n:
 			game.frame(step)
 			if n - i < 150 or _shot.has("smoke"):
 				world.sync(game, step)
-			if scene == "over" and game.state == C.GS.OVER and game.over_t > 1.5:
+			if (scene == "over" or scene == "win") and game.state == C.GS.OVER and game.over_t > 1.5:
 				break
 		if scene == "pause":
 			game.pause()
@@ -296,6 +303,11 @@ func _run_shot() -> void:
 		if _shot.has("freeze"):
 			game.state = C.GS.PAUSED
 	hud.touch_ui = not _shot.has("keys")
+	if _shot.has("zoom"):   # Nahaufnahme: --zoom=Faktor --look=x,y (Spielfeld-Koordinaten)
+		var at: PackedStringArray = _shot.get("look", "300,400").split(",")
+		world._cam_pos += World.pos(float(at[0]), float(at[1])) - World.pos(C.W / 2, C.H / 2)
+		world.cam.fov = World.FOV / float(_shot["zoom"])
+		hud.visible = false
 	if _shot.has("smoke"):   # Rauchtest ohne Bild: läuft auch mit --headless
 		print("SMOKE OK state=", game.state, " wave=", game.wave, " score=", game.score, " kills=", game.kills)
 		get_tree().quit()

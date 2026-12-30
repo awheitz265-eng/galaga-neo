@@ -1,6 +1,6 @@
 class_name Boss
 extends RefCounted
-## Boss «KOLOSS».
+## Boss: die Hornissenkönigin mit zwei Wächterwespen (alle zehn Level, fünf Stufen).
 
 enum Part { NONE, CORE, HULL, TURRET_L, TURRET_R }
 
@@ -47,9 +47,9 @@ var _sweep: Hazard = null
 func _init(game: Game, p_level: int) -> void:
 	g = game
 	level = p_level
-	max_hp = 200.0 + level * 100.0
+	max_hp = 180.0 + level * 140.0
 	hp = max_hp
-	var thp := 35.0 + level * 15.0
+	var thp := 40.0 + level * 20.0
 	turrets = [Turret.new(-84.0, 20.0, thp, 1.2), Turret.new(84.0, 20.0, thp, 1.8)]
 
 
@@ -73,19 +73,19 @@ func update(dt: float) -> void:
 	for tu: Turret in turrets:
 		tu.flash = maxf(0.0, tu.flash - dt)
 		if tu.hp <= 0.0 and randf() < dt * 9.0:
-			g.ev.spark(x + tu.dx, y + tu.dy, C.ORANGE, 1)
+			g.ev.spark(x + tu.dx, y + tu.dy, C.HONEY, 1)
 	if dying > 0.0:
 		dying -= dt
 		if randf() < dt * 14.0:
 			var big := randf() < 0.3
-			g.ev.explode(x + randf_range(-110.0, 110.0), y + randf_range(-40.0, 45.0), [C.ORANGE, C.CYAN, C.TEAL].pick_random(), big)
+			g.ev.explode(x + randf_range(-110.0, 110.0), y + randf_range(-40.0, 45.0), [C.HONEY, C.PLASMA, C.VENOM].pick_random(), big)
 			g.ev.play(C.Snd.EXPLODE_BIG if big else C.Snd.EXPLODE)
 			g.shake = maxf(g.shake, 6.0)
 		if dying <= 0.0:
 			dead = true
-			g.ev.explode(x, y, C.ORANGE, true)
-			g.ev.explode(x - 60.0, y + 10.0, C.CYAN, true)
-			g.ev.explode(x + 60.0, y + 10.0, C.CYAN, true)
+			g.ev.explode(x, y, C.HONEY, true)
+			g.ev.explode(x - 60.0, y + 10.0, C.PLASMA, true)
+			g.ev.explode(x + 60.0, y + 10.0, C.PLASMA, true)
 			g.ev.ring(x, y, C.WHITE, 260.0, 0.8)
 			g.shake = 18.0
 			g.ev.play(C.Snd.EXPLODE_BIG)
@@ -100,8 +100,9 @@ func update(dt: float) -> void:
 	var np := 3 if frac < 0.3 else (2 if frac < 0.62 or turrets_alive() == 0 else 1)
 	if np != phase:
 		phase = np
-		g.tick("KOLOSS: PHASE 2" if np == 2 else "KOLOSS: LETZTE PHASE", 2.0)
-		g.ev.ring(x, y, C.ORANGE, 160.0, 0.6)
+		g.tick("KÖNIGIN: PHASE 2" if np == 2 else "KÖNIGIN: RASEREI", 2.0)
+		g.ev.play(C.Snd.SCREECH)
+		g.ev.ring(x, y, C.HONEY, 160.0, 0.6)
 		g.ev.play(C.Snd.WARN)
 	x = C.W / 2 + sin(t * (0.4 + phase * 0.08)) * (130.0 if phase == 1 else 165.0)
 	y = TY + sin(t * 0.9) * 14.0
@@ -149,7 +150,7 @@ func update(dt: float) -> void:
 					g.add_e_bullet(x, y + 6.0, cos(a) * 150.0, sin(a) * 150.0, C.BK.RING)
 	if _cd_summon <= 0.0:
 		_cd_summon = 7.0 if phase == 1 else 5.5
-		var n := 4 if phase == 3 else 3
+		var n := (4 if phase == 3 else 3) + (1 if level >= 4 else 0)
 		for i in n:
 			var e := Enemy.new(g, C.ET.DART if (phase == 3 and i % 2 == 1) else C.ET.MITE, 0, 0)
 			e.no_slot = true

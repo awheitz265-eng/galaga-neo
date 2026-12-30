@@ -256,7 +256,7 @@ func _start_act(kind: int, dur: float) -> void:
 	var h: Hazard
 	if kind == C.Act.BEAM:
 		g.ev.play(C.Snd.CHARGE)
-		h = Hazard.new(C.HK.BEAM, dur, maxf(0.6, 1.0 - g.wave * 0.02), self)
+		h = Hazard.new(C.HK.BEAM, dur, maxf(0.6, 1.0 - g.wave * 0.008), self)
 	else:
 		g.ev.play(C.Snd.TETHER)
 		h = Hazard.new(C.HK.TETHER, dur, 0.0, self)

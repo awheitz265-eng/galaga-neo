@@ -59,26 +59,26 @@ static func _row(cols: int, weights: Array) -> Array:
 
 
 static func _roster(n: int) -> Array:
-	var cols := 8 if n < 3 else 10
-	# Reihe 0: Kommandanten (Mitte) + Wardens (Flanken)
+	var cols := 8 if n < 4 else 10
+	# Reihe 0: Hornissen (Mitte) + Mantis (Flanken), später Käfer aussen
 	var r0: Array = []
 	r0.resize(cols)
 	r0.fill(-1)
 	var mid := cols / 2
 	for c in range(mid - 2, mid + 2):
 		r0[c] = C.ET.COMMANDER
-	if n >= 3:
+	if n >= 5:
 		r0[mid - 3] = C.ET.WARDEN
 		r0[mid + 2] = C.ET.WARDEN
-	if n >= 7:
+	if n >= 14:
 		r0[mid - 4] = C.ET.GUARD
 		r0[mid + 3] = C.ET.GUARD
 	var rows: Array = [r0]
-	rows.append(_row(cols, [[C.ET.DART, 5.0], [C.ET.LANCER, 2.0 if n >= 5 else 0.0], [C.ET.GUARD, 1.4 if n >= 3 else 0.0]]))
+	rows.append(_row(cols, [[C.ET.DART, 5.0], [C.ET.LANCER, (2.0 + minf(1.5, n * 0.04)) if n >= 9 else 0.0], [C.ET.GUARD, 1.4 if n >= 4 else 0.0]]))
 	if n >= 2:
-		rows.append(_row(cols, [[C.ET.WEAVER, 5.0], [C.ET.DART, 1.5], [C.ET.GUARD, 1.0 if n >= 4 else 0.0]]))
-	rows.append(_row(cols, [[C.ET.MITE, 5.0], [C.ET.BOMBER, 1.6 if n >= 4 else 0.0]]))
-	rows.append(_row(cols, [[C.ET.MITE, 1.0]]))
+		rows.append(_row(cols, [[C.ET.WEAVER, 5.0], [C.ET.DART, 1.5], [C.ET.GUARD, 1.0 if n >= 6 else 0.0]]))
+	rows.append(_row(cols, [[C.ET.MITE, 5.0], [C.ET.BOMBER, 1.6 if n >= 7 else 0.0]]))
+	rows.append(_row(cols, [[C.ET.MITE, 5.0], [C.ET.DART, 1.5 if n >= 25 else 0.0], [C.ET.BOMBER, 1.0 if n >= 35 else 0.0]]))
 	# symmetrisch machen (sieht besser aus)
 	for r: Array in rows:
 		for c in cols / 2:
@@ -101,6 +101,11 @@ static func build(g: Game, n: int) -> Array:
 			if t < 0:
 				continue
 			var e := Enemy.new(g, t, c, ri)
+			# dickere Panzer in den späteren Zonen
+			if e.hp >= 2:
+				e.hp += (n - 1) / 20
+			elif n > 40:
+				e.hp += 1
 			if randf() < g.d.elite:
 				e.make_elite()
 			if c < cols / 2:
@@ -108,7 +113,7 @@ static func build(g: Game, n: int) -> Array:
 			else:
 				r.append(e)
 		var path := (n + ri) % ENTRY_PATHS.size()
-		var together := n >= 3 or ri % 2 == 0
+		var together := n >= 4 or ri % 2 == 0
 		groups.append(Group.new(l, path, false, at))
 		groups.append(Group.new(r, path, true, at if together else at + g.d.group_gap * 0.5))
 		at += g.d.group_gap
